@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ASL Filo" />
+  <title>ASL Filo Kiralama — Bakım ve Filo Takip</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --soft: #f8fafc;
+      --navy: #0f172a;
+      --blue: #1d4ed8;
+      --ok: #15803d;
+      --err: #b91c1c;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      padding-top: calc(10px + var(--safe-top));
+      padding-bottom: calc(28px + var(--safe-bottom));
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Giriş Ekranı */
+    .login-wrap {
+      min-height: calc(100dvh - 48px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-card { width: 100%; max-width: 400px; }
+
+    /* Üst Bar */
+    header.topbar {
+      position: sticky;
+      top: calc(6px + var(--safe-top));
+      z-index: 30;
+      background: var(--navy);
+      color: #fff;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+    }
+
+    header.topbar h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .user-pill {
+      background: rgba(255, 255, 255, 0.14);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    /* Form ve Butonlar */
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 0.84rem; font-weight: 600; color: #334155; }
+
+    input, select, textarea, button {
+      font-family: inherit;
+      font-size: 16px;
+      border-radius: 10px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    button {
+      min-height: 42px;
+      padding: 8px 13px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--blue);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    button.secondary { background: #334155; }
+    button.ghost {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    button.danger { background: var(--err); }
+    button.small { min-height: 36px; padding: 6px 11px; font-size: 0.85rem; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Araç Çubuğu */
+    .toolbar {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 220px auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+
+    .view-toggle button {
+      min-height: 38px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      background: transparent;
+      color: #334155;
+      border-radius: 8px;
+    }
+
+    .view-toggle button.active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+
+    .status {
+      margin-top: 8px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      min-height: 18px;
+    }
+    .status.ok { color: var(--ok); font-weight: 600; }
+    .status.err { color: var(--err); font-weight: 600; }
+
+    /* Tablo Görünümü */
+    .table-wrap {
+      margin-top: 10px;
+      background: var(--card);
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.records-table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: collapse;
+    }
+
+    table.records-table th,
+    table.records-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    table.records-table th {
+      background: var(--soft);
+      font-weight: 700;
+      color: #334155;
+    }
+
+    table.records-table tbody tr:hover { background: #f8fafc; }
+    .action-group { display: flex; gap: 6px; align-items: center; }
+
+    /* Kart Görünümü (Tüm bilgiler eksiksiz, özet değil) */
+    .cards-list {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 12px;
+    }
+
+    .record-card {
+      background: var(--card);
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+
+    .record-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .plate-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .date-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .km-chip {
+      background: #eff6ff;
+      color: var(--blue);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .part-cell {
+      background: var(--soft);
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .part-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .part-value {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .record-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 580px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px;
+      max-height: 92dvh;
+      overflow-y: auto;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+
+    @media (max-width: 768px) {
+      .topbar-actions { width: 100%; }
+      .topbar-actions button { flex: 1 1 auto; }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+      .toolbar input { grid-column: 1 / -1; }
+      .view-toggle { grid-column: 1 / -1; width: 100%; }
+      .view-toggle button { flex: 1; }
+      .cards-list { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .modal-backdrop { align-items: flex-end; padding: 0; }
+      .modal {
+        border-radius: 18px 18px 0 0;
+        padding-bottom: calc(18px + var(--safe-bottom));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section id="loginView" class="login-wrap">
+      <div class="card login-card">
+        <h2 style="margin:0 0 6px;">ASL Filo Giriş</h2>
+        <p style="margin:0 0 14px;color:var(--muted);font-size:0.9rem;">Araç Bakım ve Filo Takip Paneli</p>
+        <form id="loginForm">
+          <div class="field">
+            <label for="username">Kullanıcı Adı</label>
+            <input id="username" name="username" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label for="password">Şifre</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.9rem;margin-bottom:14px;">
+            <input id="rememberMe" type="checkbox" style="width:18px;height:18px;min-height:auto;" />
+            Bu cihazda hatırla
+          </label>
+          <button type="submit" style="width:100%;">Giriş Yap</button>
+          <div id="loginStatus" class="status"></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="appView" style="display:none;">
+      <header class="topbar">
+        <h1>ASL Filo — Bakım &amp; Takip</h1>
+        <div class="topbar-actions">
+          <span id="userBadge" class="user-pill"></span>
+          <button id="openModalBtn" type="button">+ Kayıt / KM</button>
+          <button id="refreshBtn" type="button" class="ghost">Yenile</button>
+          <button id="logoutBtn" type="button" class="danger">Çıkış</button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <input id="searchInput" type="search" placeholder="Plaka, tarih veya parça ara..." />
+        <select id="sortSelect" aria-label="Tarih sıralaması">
+          <option value="desc">Tarih: Yeniden eskiye</option>
+          <option value="asc">Tarih: Eskiden yeniye</option>
+        </select>
+        <button id="clearFiltersBtn" type="button" class="secondary">Temizle</button>
+        <div class="view-toggle" role="group" aria-label="Görünüm seçimi">
+          <button id="btnCards" type="button">Kart Görünümü</button>
+          <button id="btnTable" type="button">Tablo Görünümü</button>
+        </div>
+      </div>
+
+      <div id="appStatus" class="status"></div>
+
+      <div id="tableWrap" class="table-wrap">
+        <table class="records-table">
+          <thead>
+            <tr>
+              <th>Plaka</th>
+              <th>Tarih</th>
+              <th>KM</th>
+              <th>Parça 1</th>
+              <th>Parça 2</th>
+              <th>Parça 3</th>
+              <th>Parça 4</th>
+              <th>Parça 5</th>
+              <th>Parça 6</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+
+      <div id="cardsList" class="cards-list"></div>
+    </section>
+  </div>
+
+  <div id="recordModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h3 id="modalTitle" style="margin:0 0 12px;">Yeni Bakım / KM Kaydı</h3>
+      <form id="recordForm">
+        <input type="hidden" id="recordId" />
+        <input type="hidden" id="recordMode" value="add" />
+        <div class="grid-2">
+          <div class="field">
+            <label for="plate">Plaka</label>
+            <input id="plate" required placeholder="34 ABC 123" />
+          </div>
+          <div class="field">
+            <label for="date">Tarih</label>
+            <input id="date" type="date" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="km">Güncel KM</label>
+          <input id="km" type="number" inputmode="numeric" required placeholder="125000" />
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="p1">Parça 1</label><input id="p1" /></div>
+          <div class="field"><label for="p2">Parça 2</label><input id="p2" /></div>
+          <div class="field"><label for="p3">Parça 3</label><input id="p3" /></div>
+          <div class="field"><label for="p4">Parça 4</label><input id="p4" /></div>
+          <div class="field"><label for="p5">Parça 5</label><input id="p5" /></div>
+          <div class="field"><label for="p6">Parça 6</label><input id="p6" /></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="closeModalBtn" class="secondary">İptal</button>
+          <button type="submit" id="saveRecordBtn">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyapUzIcXDN5HFRexJDeIlDyh_XSSsqwW39agwc9sbG0vKUCPkA-Z82xD4qTKoyH2TnXg/exec";
+
+    const USERS = {
+      furkan: { pass: "aslantepe-44", role: "admin", label: "Furkan (Yönetici)" },
+      emre:   { pass: "eymen3444",    role: "operator", label: "Emre (Operatör)" },
+      fatih:  { pass: "meyra3444",    role: "operator", label: "Fatih (Operatör)" }
+    };
+
+    let currentUser = null;
+    let records = [];
+    let viewMode = window.innerWidth <= 768 ? "cards" : "table";
+
+    const $ = (id) => document.getElementById(id);
+
+    function setStatus(el, msg, type = "") {
+      el.textContent = msg;
+      el.className = "status" + (type ? " " + type : "");
+    }
+
+    function applyViewMode(mode) {
+      viewMode = mode;
+      const isCards = mode === "cards";
+      $("cardsList").classList.toggle("hidden", !isCards);
+      $("tableWrap").classList.toggle("hidden", isCards);
+      $("btnCards").classList.toggle("active", isCards);
+      $("btnTable").classList.toggle("active", !isCards);
+    }
+
+    function normalizeRecord(raw) {
+      const r = raw || {};
+      const kmNum = Number(String(r.km ?? r.kilometre ?? "").replace(/[^\d.-]/g, ""));
+      return {
+        id: r.id ?? r.rowId ?? "",
+        plate: String(r.plate ?? r.plaka ?? "").trim().toUpperCase(),
+        date: String(r.date ?? r.tarih ?? "").slice(0, 10),
+        km: Number.isFinite(kmNum) ? kmNum : 0,
+        p1: String(r.p1 ?? r.parca1 ?? r.parca_1 ?? "").trim(),
+        p2: String(r.p2 ?? r.parca2 ?? r.parca_2 ?? "").trim(),
+        p3: String(r.p3 ?? r.parca3 ?? r.parca_3 ?? "").trim(),
+        p4: String(r.p4 ?? r.parca4 ?? r.parca_4 ?? "").trim(),
+        p5: String(r.p5 ?? r.parca5 ?? r.parca_5 ?? "").trim(),
+        p6: String(r.p6 ?? r.parca6 ?? r.parca_6 ?? "").trim()
+      };
+    }
+
+    async function apiCall(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("Sunucu yanıtı alınamadı (" + res.status + ")");
+      return res.json();
+    }
+
+    function showApp() {
+      $("loginView").style.display = "none";
+      $("appView").style.display = "block";
+      $("userBadge").textContent = currentUser.label;
+      applyViewMode(viewMode);
+      loadRecords();
+    }
+
+    function logout(forget = false) {
+      currentUser = null;
+      if (forget) localStorage.removeItem("asl_auth");
+      sessionStorage.removeItem("asl_auth");
+      $("appView").style.display = "none";
+      $("loginView").style.display = "flex";
+      $("password").value = "";
+    }
+
+    async function loadRecords() {
+      setStatus($("appStatus"), "Kayıtlar yükleniyor...");
+      try {
+        const data = await apiCall({
+          action: "list",
+          username: currentUser.username,
+          password: currentUser.password
+        });
+        if (data && data.ok === false) throw new Error(data.error || "Yetki hatası");
+        const list = Array.isArray(data) ? data : (data.records || data.data || []);
+        records = list.map(normalizeRecord);
+        renderAll();
+        setStatus($("appStatus"), records.length + " kayıt listelendi.", "ok");
+      } catch (err) {
+        setStatus($("appStatus"), "Yükleme hatası: " + err.message, "err");
+      }
+    }
+
+    function openEditModal(r) {
+      $("modalTitle").textContent = "Kaydı Düzenle — " + (r.plate || "");
+      $("recordMode").value = "update";
+      $("recordId").value = r.id || "";
+      $("plate").value = r.plate || "";
+      $("date").value = r.date || new Date().toISOString().slice(0, 10);
+      $("km").value = r.km ?? 0;
+      $("p1").value = r.p1 || "";
+      $("p2").value = r.p2 || "";
+      $("p3").value = r.p3 || "";
+      $("p4").value = r.p4 || "";
+      $("p5").value = r.p5 || "";
+      $("p6").value = r.p6 || "";
+      $("recordModal").classList.add("open");
+    }
+
+    function getFilteredRecords() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const dir = $("sortSelect").value;
+      return records
+        .filter((r) => {
+          if (!q) return true;
+          const hay = [r.plate, r.date, r.km, r.p1, r.p2, r.p3, r.p4, r.p5, r.p6]
+            .join(" ").toLowerCase();
+          return hay.includes(q);
+        })
+        .sort((a, b) => (dir === "asc" ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)));
+    }
+
+    function renderAll() {
+      const rows = getFilteredRecords();
+      renderTable(rows);
+      renderCards(rows);
+    }
+
+    function renderTable(rows) {
+      const tbody = $("recordsBody");
+      tbody.innerHTML = "";
+
+      if (!rows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 10;
+        td.textContent = "Kayıt bulunamadı.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      rows.forEach((r) => {
+        const tr = document.createElement("tr");
+        const vals = [
+          r.plate,
+          r.date,
+          r.km ? r.km.toLocaleString("tr-TR") : "0",
+          r.p1, r.p2, r.p3, r.p4, r.p5, r.p6
+        ];
+
+        vals.forEach((v) => {
+          const td = document.createElement("td");
+          td.textContent = v || "—";
+          tr.appendChild(td);
+        });
+
+        const actionTd = document.createElement("td");
+        const group = document.createElement("div");
+        group.className = "action-group";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "secondary small";
+        editBtn.textContent = "Düzenle";
+        editBtn.onclick = () => openEditModal(r);
+        group.appendChild(editBtn);
+
+        if (currentUser.role === "admin") {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "danger small";
+          delBtn.textContent = "Sil";
+          delBtn.onclick = () => deleteRecord(r);
+          group.appendChild(delBtn);
+        }
+
+        actionTd.appendChild(group);
+        tr.appendChild(actionTd);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderCards(rows) {
+      const list = $("cardsList");
+      list.innerHTML = "";
+
+      if (!rows.length) {
+        const empty = document.createElement("div");
+        empty.className = "card";
+        empty.textContent = "Kayıt bulunamadı.";
+        list.appendChild(empty);
+        return;
+      }
+
+      rows.forEach((r) => {
+        const card = document.createElement("article");
+        card.className = "record-card";
+
+        const head = document.createElement("div");
+        head.className = "record-head";
+
+        const left = document.createElement("div");
+        const plate = document.createElement("div");
+        plate.className = "plate-title";
+        plate.textContent = r.plate || "Plaka Yok";
+        const date = document.createElement("div");
+        date.className = "date-sub";
+        date.textContent = "Tarih: " + (r.date || "—");
+        left.append(plate, date);
+
+        const km = document.createElement("div");
+        km.className = "km-chip";
+        km.textContent = (r.km || 0).toLocaleString("tr-TR") + " KM";
+
+        head.append(left, km);
+        card.appendChild(head);
+
+        const grid = document.createElement("div");
+        grid.className = "parts-grid";
+        [
+          ["Parça 1", r.p1],
+          ["Parça 2", r.p2],
+          ["Parça 3", r.p3],
+          ["Parça 4", r.p4],
+          ["Parça 5", r.p5],
+          ["Parça 6", r.p6]
+        ].forEach(([label, val]) => {
+          const cell = document.createElement("div");
+          cell.className = "part-cell";
+          const lbl = document.createElement("span");
+          lbl.className = "part-label";
+          lbl.textContent = label;
+          const v = document.createElement("div");
+          v.className = "part-value";
+          v.textContent = val || "—";
+          cell.append(lbl, v);
+          grid.appendChild(cell);
+        });
+        card.appendChild(grid);
+
+        const footer = document.createElement("div");
+        footer.className = "record-footer";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "secondary small";
+        editBtn.textContent = "Düzenle";
+        editBtn.onclick = () => openEditModal(r);
+        footer.appendChild(editBtn);
+
+        if (currentUser.role === "admin") {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "danger small";
+          delBtn.textContent = "Sil";
+          delBtn.onclick = () => deleteRecord(r);
+          footer.appendChild(delBtn);
+        }
+
+        card.appendChild(footer);
+        list.appendChild(card);
+      });
+    }
+
+    async function deleteRecord(r) {
+      if (currentUser.role !== "admin") return;
+      if (!confirm((r.plate || "Kayıt") + " silinsin mi?")) return;
+      try {
+        await apiCall({
+          action: "delete",
+          id: r.id,
+          plate: r.plate,
+          date: r.date,
+          username: currentUser.username,
+          password: currentUser.password
+        });
+        await loadRecords();
+      } catch (err) {
+        setStatus($("appStatus"), "Silme hatası: " + err.message, "err");
+      }
+    }
+
+    $("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = $("username").value.trim().toLowerCase();
+      const p = $("password").value;
+      const found = USERS[u];
+      if (!found || found.pass !== p) {
+        setStatus($("loginStatus"), "Kullanıcı adı veya şifre hatalı.", "err");
+        return;
+      }
+      currentUser = { username: u, password: p, role: found.role, label: found.label };
+      const payload = JSON.stringify({ username: u, password: p });
+      if ($("rememberMe").checked) localStorage.setItem("asl_auth", payload);
+      else sessionStorage.setItem("asl_auth", payload);
+      setStatus($("loginStatus"), "");
+      showApp();
+    });
+
+    $("btnCards").addEventListener("click", () => applyViewMode("cards"));
+    $("btnTable").addEventListener("click", () => applyViewMode("table"));
+
+    $("openModalBtn").addEventListener("click", () => {
+      $("recordForm").reset();
+      $("modalTitle").textContent = "Yeni Bakım / KM Kaydı";
+      $("recordMode").value = "add";
+      $("recordId").value = "";
+      $("date").value = new Date().toISOString().slice(0, 10);
+      $("recordModal").classList.add("open");
+    });
+
+    $("closeModalBtn").addEventListener("click", () => $("recordModal").classList.remove("open"));
+    $("recordModal").addEventListener("click", (e) => {
+      if (e.target === $("recordModal")) $("recordModal").classList.remove("open");
+    });
+
+    $("recordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("saveRecordBtn").disabled = true;
+      const mode = $("recordMode").value === "update" ? "update" : "add";
+      try {
+        await apiCall({
+          action: mode,
+          username: currentUser.username,
+          password: currentUser.password,
+          record: {
+            id: $("recordId").value || undefined,
+            plate: $("plate").value.trim().toUpperCase(),
+            date: $("date").value,
+            km: Number($("km").value),
+            p1: $("p1").value.trim(),
+            p2: $("p2").value.trim(),
+            p3: $("p3").value.trim(),
+            p4: $("p4").value.trim(),
+            p5: $("p5").value.trim(),
+            p6: $("p6").value.trim()
+          }
+        });
+        $("recordModal").classList.remove("open");
+        await loadRecords();
+      } catch (err) {
+        setStatus($("appStatus"), "Kayıt hatası: " + err.message, "err");
+      } finally {
+        $("saveRecordBtn").disabled = false;
+      }
+    });
+
+    $("refreshBtn").addEventListener("click", loadRecords);
+    $("logoutBtn").addEventListener("click", () => logout(true));
+    $("searchInput").addEventListener("input", renderAll);
+    $("sortSelect").addEventListener("change", renderAll);
+    $("clearFiltersBtn").addEventListener("click", () => {
+      $("searchInput").value = "";
+      $("sortSelect").value = "desc";
+      renderAll();
+    });
+
+    (() => {
+      const raw = localStorage.getItem("asl_auth") || sessionStorage.getItem("asl_auth");
+      if (!raw) return;
+      try {
+        const { username, password } = JSON.parse(raw);
+        const found = USERS[username];
+        if (found && found.pass === password) {
+          currentUser = { username, password, role: found.role, label: found.label };
+          showApp();
+        }
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
